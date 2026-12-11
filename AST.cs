@@ -4,12 +4,15 @@ using System.Text;
 
 namespace DiffX
 {
+    using MathFn = Func<double, double>;
+
     enum NodeType
     {
         Variable,
         Number,
         UnaryOperation,
-        BinaryOperation
+        BinaryOperation,
+        Function
     }
 
     enum BinaryOperationType
@@ -34,7 +37,7 @@ namespace DiffX
         public double Number { get; } = number;
     }
 
-    class BinaryOperatioNode(INode left, INode right, BinaryOperationType op) : INode
+    class BinaryOperationNode(INode left, INode right, BinaryOperationType op) : INode
     {
         public NodeType Type { get; } = NodeType.BinaryOperation;
         public INode Left { get; } = left;
@@ -48,4 +51,13 @@ namespace DiffX
         public INode Operand { get; } = operand;
         public Token Op { get; } = op;
     }
+
+    class FunctionNode(Function name, INode argument, MathFn function) : INode
+    { 
+        public NodeType Type { get; } = NodeType.Function;
+        public Function Name { get; } = name;
+        public INode Argument { get; } = argument;
+        public MathFn RealFunc { get; } = function;
+    }
+
 }

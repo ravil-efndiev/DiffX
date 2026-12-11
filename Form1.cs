@@ -26,7 +26,7 @@ namespace DiffX
             AstPrinter.Print(root);
 
             var differentiated = Differentiator.Differentiate(root);
-            //AstPrinter.Print(differentiated);
+            AstPrinter.Print(differentiated);
         }
 
         private void EquationInput_TextChanged(object sender, EventArgs e)

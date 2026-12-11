@@ -7,7 +7,7 @@ namespace DiffX
 {
     enum TokenTypeName
     { 
-        Number, Variable,
+        Number, Identifier,
         Add, Subtract, Multiply, Divide, Exp,
         LPar, RPar,
     }
@@ -28,15 +28,15 @@ namespace DiffX
     {
         static public readonly TokenType[] List =
         [
-            new(TokenTypeName.Number,   @"\A\d+(?:\.\d+)?"),
-            new(TokenTypeName.Variable, @"\A[a-zA-Z]"),
-            new(TokenTypeName.Add,      @"\A\+"),
-            new(TokenTypeName.Subtract, @"\A-"),
-            new(TokenTypeName.Multiply, @"\A\*"),
-            new(TokenTypeName.Exp,      @"\A\^"),
-            new(TokenTypeName.Divide,   @"\A/"),
-            new(TokenTypeName.LPar,     @"\A\("),
-            new(TokenTypeName.RPar,     @"\A\)"),
+            new(TokenTypeName.Number,     @"\A\d+(?:\.\d+)?"),
+            new(TokenTypeName.Identifier, @"\A[a-zA-Z]+"),
+            new(TokenTypeName.Add,        @"\A\+"),
+            new(TokenTypeName.Subtract,   @"\A-"),
+            new(TokenTypeName.Multiply,   @"\A\*"),
+            new(TokenTypeName.Exp,        @"\A\^"),
+            new(TokenTypeName.Divide,     @"\A/"),
+            new(TokenTypeName.LPar,       @"\A\("),
+            new(TokenTypeName.RPar,       @"\A\)"),
         ];
     }
 }

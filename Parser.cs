@@ -41,13 +41,22 @@ namespace DiffX
 
         private INode ParseValue()
         {
-            var numberOrVariable = ExpectToken(TokenTypeName.Variable, TokenTypeName.Number);
-
-            if (numberOrVariable.Type.Name == TokenTypeName.Variable)
-                return new VariableNode(numberOrVariable.Str);
+            var token = ExpectToken(TokenTypeName.Identifier, TokenTypeName.Number);
             
-            if (numberOrVariable.Type.Name == TokenTypeName.Number)
-                return new NumberNode(double.Parse(numberOrVariable.Str));
+            if (token.Type.Name == TokenTypeName.Number)
+                return new NumberNode(double.Parse(token.Str));
+
+            if (token.Type.Name == TokenTypeName.Identifier)
+            {
+                if (Functions.TryGet(token.Str, out var func))
+                {
+                    ExpectToken(TokenTypeName.LPar);
+                    INode argument = ParseAddSub();
+                    ExpectToken(TokenTypeName.RPar);
+                    return new FunctionNode(Functions.ToEnum(token.Str), argument, func!);
+                }
+                return new VariableNode(token.Str);
+            }
 
             throw new Exception($"Unexpected token found at position {_position}");
         }
@@ -61,12 +70,12 @@ namespace DiffX
                 if (SearchTokens(TokenTypeName.Add) != null)
                 {
                     INode right = ParseMulDiv();
-                    left = new BinaryOperatioNode(left, right, BinaryOperationType.Add);
+                    left = new BinaryOperationNode(left, right, BinaryOperationType.Add);
                 }
                 else if (SearchTokens(TokenTypeName.Subtract) != null)
                 {
                     INode right = ParseMulDiv();
-                    left = new BinaryOperatioNode(left, right, BinaryOperationType.Sub);
+                    left = new BinaryOperationNode(left, right, BinaryOperationType.Sub);
                 }
                 else return left;
             }
@@ -85,15 +94,16 @@ namespace DiffX
 
             return (previous, next) switch
             {
-                (TokenTypeName.Number, TokenTypeName.Variable) => true, // 2x
-                (TokenTypeName.Variable, TokenTypeName.LPar) => true,   // x()
-                (TokenTypeName.Number, TokenTypeName.LPar) => true,     // 2()
-                (TokenTypeName.RPar, TokenTypeName.LPar) => true,       // ()()
-                (TokenTypeName.RPar, TokenTypeName.Number) => true,     // ()2
-                (TokenTypeName.RPar, TokenTypeName.Variable) => true,   // ()x
+                (TokenTypeName.Number, TokenTypeName.Identifier) => true, // 2x
+                (TokenTypeName.Identifier, TokenTypeName.LPar) => true,   // x()
+                (TokenTypeName.Number, TokenTypeName.LPar) => true,       // 2()
+                (TokenTypeName.RPar, TokenTypeName.LPar) => true,         // ()()
+                (TokenTypeName.RPar, TokenTypeName.Number) => true,       // ()2
+                (TokenTypeName.RPar, TokenTypeName.Identifier) => true,   // ()x
                 _ => false
             };
         }
+
         private INode ParseMulDiv()
         {
             INode left = ParseExp();
@@ -103,12 +113,12 @@ namespace DiffX
                 if (SearchTokens(TokenTypeName.Multiply) != null || CanImplicitMultiply())
                 {
                     INode right = ParseExp();
-                    left = new BinaryOperatioNode(left, right, BinaryOperationType.Mul);
+                    left = new BinaryOperationNode(left, right, BinaryOperationType.Mul);
                 }
                 else if (SearchTokens(TokenTypeName.Divide) != null)
                 {
                     INode right = ParseExp();
-                    left = new BinaryOperatioNode(left, right, BinaryOperationType.Div);
+                    left = new BinaryOperationNode(left, right, BinaryOperationType.Div);
                 }
                 else return left;
             }
@@ -123,7 +133,7 @@ namespace DiffX
                 if (SearchTokens(TokenTypeName.Exp) != null)
                 {
                     INode right = ParseUnary();
-                    left = new BinaryOperatioNode(left, right, BinaryOperationType.Exp);
+                    left = new BinaryOperationNode(left, right, BinaryOperationType.Exp);
                 }
                 else return left;
             }

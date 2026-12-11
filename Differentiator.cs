@@ -7,42 +7,38 @@ namespace DiffX
 {
     internal static class Differentiator
     {
-        private static INode DifferentiateBinary(BinaryOperatioNode operation)
+        private static BinaryOperationNode DifferentiateBinary(BinaryOperationNode operation)
         {
+            var u = operation.Left;
+            var v = operation.Right;
+            var uPrime = Differentiate(u);
+            var vPrime = Differentiate(v);
+
             switch (operation.Op)
             {
                 case BinaryOperationType.Add:
                 case BinaryOperationType.Sub:
                 {
                     // (u+v)' = u' + v' 
-                    var uPrime = Differentiate(operation.Left);
-                    var vPrime = Differentiate(operation.Right);
-                    return new BinaryOperatioNode(uPrime, vPrime, operation.Op);
+                    return new BinaryOperationNode(uPrime, vPrime, operation.Op);
                 }
                 case BinaryOperationType.Mul:
                 {
                     // (uv)' = u'v + v'u
-                    var u = operation.Left;
-                    var v = operation.Right;
-                    var uPrime = Differentiate(u);
-                    var vPrime = Differentiate(v);
-                    return new BinaryOperatioNode(
-                            new BinaryOperatioNode(uPrime, v, BinaryOperationType.Mul),
-                            new BinaryOperatioNode(vPrime, u, BinaryOperationType.Mul),
+                    return new BinaryOperationNode(
+                            new BinaryOperationNode(uPrime, v, BinaryOperationType.Mul),
+                            new BinaryOperationNode(vPrime, u, BinaryOperationType.Mul),
                             BinaryOperationType.Add);
                 }
                 case BinaryOperationType.Div:
                 {
                     // (u/v)' = (u'v - v'u)/v^2
-                    var u = operation.Left;
-                    var v = operation.Right;
-                    var uPrime = Differentiate(u);
-                    var vPrime = Differentiate(v);
-                    BinaryOperatioNode vSquared = new(v, new NumberNode(2), BinaryOperationType.Exp);
-                    return new BinaryOperatioNode(
-                            new BinaryOperatioNode(
-                                new BinaryOperatioNode(uPrime, v, BinaryOperationType.Mul),
-                                new BinaryOperatioNode(vPrime, u, BinaryOperationType.Mul),
+                   
+                    BinaryOperationNode vSquared = new(v, new NumberNode(2.0), BinaryOperationType.Exp);
+                    return new BinaryOperationNode(
+                            new BinaryOperationNode(
+                                new BinaryOperationNode(uPrime, v, BinaryOperationType.Mul),
+                                new BinaryOperationNode(vPrime, u, BinaryOperationType.Mul),
                                 BinaryOperationType.Sub),
                             vSquared,
                             BinaryOperationType.Div);
@@ -51,25 +47,47 @@ namespace DiffX
                 {
                     // Constant exponent
                     // (u^n)' = u'nu^(n-1)
-                    if (operation.Right is NumberNode)
+
+                    if (operation.Right is NumberNode right)
                     {
-                        var u = operation.Left;
-                        var uPrime = Differentiate(u);
-                        //BinaryOperatioNode uRaisedToNMinusOne = new(u, new NumberNode(operation.R)) 
+                        BinaryOperationNode uRaisedToNMinusOne = new(
+                            u, 
+                            new BinaryOperationNode(right, new NumberNode(1.0), BinaryOperationType.Sub),
+                            BinaryOperationType.Exp);
+                        BinaryOperationNode nTimesURaisedToNMinusOne = new(right, uRaisedToNMinusOne, BinaryOperationType.Mul);
+                        return new BinaryOperationNode(uPrime, nTimesURaisedToNMinusOne, BinaryOperationType.Mul);
                     }
-                    throw new Exception("Non-constant exponents are not yet implemented");
+                    // Function exponent
+                    // (u^v)' = (u^v)(vu'/u + v'ln(u))
+
+                    BinaryOperationNode uToTheV = new(u, v, BinaryOperationType.Exp);
+                    BinaryOperationNode vUPrime = new(v, uPrime, BinaryOperationType.Mul);
+                    BinaryOperationNode vUPrimeOverU = new(vUPrime, u, BinaryOperationType.Div);
+                    FunctionNode lnU = new(Function.Ln, u, Functions.Get(Function.Ln));
+                    BinaryOperationNode vPrimeLnU = new(vPrime, lnU, BinaryOperationType.Mul);
+                    BinaryOperationNode rightSideSum = new(vUPrimeOverU, vPrimeLnU, BinaryOperationType.Add);
+                    return new BinaryOperationNode(uToTheV, rightSideSum, BinaryOperationType.Mul);
                 }
                 default:
-                    throw new Exception("Not implemented");
+                    throw new NotImplementedException();
             }
         }
 
-        private static INode DifferentiateUnary(UnaryOperationNode operation)
-        {
-            return new UnaryOperationNode(
-                Differentiate(operation.Operand),
-                operation.Op);
+        private static INode DifferentiateFunction(FunctionNode function)
+        { 
+            switch (function.Name)
+            {
+                // ln(u) = u'/u
+                case Function.Ln:
+                    var fPrime = Differentiate(function.Argument);
+                    return new BinaryOperationNode(fPrime, function.Argument, BinaryOperationType.Div);
+                default:
+                    throw new NotImplementedException();
+            }
         }
+
+        private static UnaryOperationNode DifferentiateUnary(UnaryOperationNode operation) 
+            => new(Differentiate(operation.Operand), operation.Op);
 
         public static INode Differentiate(INode node)
         {
@@ -77,8 +95,10 @@ namespace DiffX
             {
                 NodeType.Number => new NumberNode(0.0),
                 NodeType.Variable => new NumberNode(1.0),
-                NodeType.BinaryOperation => DifferentiateBinary((BinaryOperatioNode)node),
+                NodeType.Function => DifferentiateFunction((FunctionNode)node),
+                NodeType.BinaryOperation => DifferentiateBinary((BinaryOperationNode)node),
                 NodeType.UnaryOperation => DifferentiateUnary((UnaryOperationNode)node),
+                _ => throw new NotImplementedException(),
             };
         }
     }

@@ -29,7 +29,7 @@ namespace DiffX
                     Console.WriteLine($"Variable: {variable.Name}");
                     break;
 
-                case BinaryOperatioNode binary:
+                case BinaryOperationNode binary:
                     Console.WriteLine($"Binary: {binary.Op}");
 
                     PrintNode(binary.Left, childIndent, false);
@@ -40,6 +40,12 @@ namespace DiffX
                     Console.WriteLine($"Unary: {unary.Op.Str}");
 
                     PrintNode(unary.Operand, childIndent, true);
+                    break;
+
+                case FunctionNode function:
+                    Console.WriteLine($"Function: {function.Name.ToString().ToLower()}");
+
+                    PrintNode(function.Argument, childIndent, true);
                     break;
 
                 default:
